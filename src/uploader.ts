@@ -276,9 +276,17 @@ export async function uploadFilesToBimcollab(params: {
                 versionNumber,
                 documentDate: docDate,
                 versionDate: verDate,
+                documentType: target.documentType?.trim() || "Model",
                 ...(manufacturerId ? { manufacturerId } : {}),
                 ...(target.disciplineId ? { disciplineId: target.disciplineId } : {}),
-                ...(target.description ? { description: target.description } : {})
+                ...(target.description ? { description1: target.description } : {}),
+                ...(target.labelIds && target.labelIds.length > 0
+                    ? { labelIds: target.labelIds }
+                    : {}),
+                ...(target.workPackageCodes && target.workPackageCodes.length > 0
+                    ? { workPackageCodes: target.workPackageCodes }
+                    : {}),
+                ...(target.publishState ? { publishState: target.publishState } : {})
             };
 
             const committed = await bimcollab.commitDocument(

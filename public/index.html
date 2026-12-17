@@ -116,8 +116,28 @@
           </select>
         </label>
         <label class="field">
-          <span>Description <small class="muted">(optional)</small></span>
+          <span>Document Type</span>
+          <select id="selDocumentType">
+            <option value="Model" selected>Model (IFC / 3D)</option>
+            <option value="Document">Document</option>
+            <option value="Drawing">Drawing</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid-3">
+        <label class="field">
+          <span>Description <small class="muted">(description1)</small></span>
           <input id="txtDescription" type="text" placeholder="e.g. Weekly coordination export" />
+        </label>
+        <label class="field">
+          <span>Work Package Codes <small class="muted">(comma-separated)</small></span>
+          <input id="txtWorkPackages" type="text" placeholder="e.g. WP-01, ARC, STR" />
+        </label>
+        <label class="field">
+          <span>Document Labels <small class="muted">(DMS labels, not WebViewer model tags)</small></span>
+          <div id="labelsChipsWrap" class="chips-wrap hidden"></div>
+          <input id="txtLabelIds" type="text" placeholder="Optional DMS label IDs (if space has labels)" />
         </label>
       </div>
 

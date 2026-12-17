@@ -81,15 +81,28 @@ function addBimcollabAuthOptions(cmd: Command): Command {
         .option("--refresh-token <token>", "BIMcollab OAuth refresh token");
 }
 
+function parseCsvList(raw: unknown): string[] | undefined {
+    if (typeof raw !== "string" || !raw.trim()) return undefined;
+    const list = raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    return list.length > 0 ? list : undefined;
+}
+
 function addTargetOptions(cmd: Command): Command {
     return cmd
         .option("-p, --project <projectId>", "Target BIMcollab Project ID (or BIMCOLLAB_PROJECT_ID)")
         .option("--phase <phaseId>", "Optional target BIMcollab Project Phase ID")
         .option("--manufacturer <companyId>", "Optional Manufacturer / Company ID")
         .option("--discipline <disciplineId>", "Optional Discipline ID")
+        .option("--document-type <type>", "Document type (default: Model)", "Model")
+        .option("--labels <ids>", "Comma-separated BIMcollab label IDs to attach")
+        .option("--work-packages <codes>", "Comma-separated work package codes to attach")
+        .option("--publish-state <state>", "Optional publish state (e.g. Shared, WorkInProgress)")
         .option("--doc-number <number>", "Explicit documentNumber override (single file)")
         .option("--version <version>", "Explicit versionNumber override (disables auto-increment)")
-        .option("--description <text>", "Optional document/version description")
+        .option("--description <text>", "Optional document description (description1)")
         .option("--no-smart-upsert", "Always create with version 1 instead of matching existing docs")
         .option("--dry-run", "Simulate upload and show create/new-version plan without uploading", false);
 }
@@ -127,9 +140,10 @@ addBimcollabAuthOptions(
 ).action(async (opts) => {
     try {
         const client = buildBimcollabFromOpts(opts);
-        const [projects, companies] = await Promise.all([
+        const [projects, companies, labels] = await Promise.all([
             client.listProjects(),
-            client.listCompanies()
+            client.listCompanies(),
+            client.listLabels()
         ]);
         console.log(`\nProjects (${projects.length}):`);
         for (const p of projects) {
@@ -139,6 +153,12 @@ addBimcollabAuthOptions(
             console.log(`\nCompanies / Manufacturers (${companies.length}):`);
             for (const c of companies) {
                 console.log(`  ${c.companyId}  |  ${c.name}`);
+            }
+        }
+        if (labels.length > 0) {
+            console.log(`\nLabels (${labels.length}):`);
+            for (const l of labels) {
+                console.log(`  ${l.labelId}  |  ${l.name}`);
             }
         }
     } catch (err) {
@@ -177,6 +197,10 @@ addTargetOptions(
             projectPhaseId: opts.phase || process.env.BIMCOLLAB_PHASE_ID || undefined,
             manufacturerId: opts.manufacturer || process.env.BIMCOLLAB_MANUFACTURER_ID || undefined,
             disciplineId: opts.discipline || undefined,
+            documentType: opts.documentType || "Model",
+            labelIds: parseCsvList(opts.labels),
+            workPackageCodes: parseCsvList(opts.workPackages),
+            publishState: opts.publishState || undefined,
             documentNumber: opts.docNumber || undefined,
             versionNumber: opts.version || undefined,
             description: opts.description || undefined,
@@ -298,6 +322,10 @@ addTargetOptions(
             projectPhaseId: opts.phase || process.env.BIMCOLLAB_PHASE_ID || undefined,
             manufacturerId: opts.manufacturer || process.env.BIMCOLLAB_MANUFACTURER_ID || undefined,
             disciplineId: opts.discipline || undefined,
+            documentType: opts.documentType || "Model",
+            labelIds: parseCsvList(opts.labels),
+            workPackageCodes: parseCsvList(opts.workPackages),
+            publishState: opts.publishState || undefined,
             documentNumber: opts.docNumber || undefined,
             versionNumber: opts.version || undefined,
             description: opts.description || undefined,

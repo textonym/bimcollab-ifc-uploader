@@ -2,6 +2,8 @@ const state = {
   bcAuthMode: "bearer",
   bcConnected: false,
   existingDocs: [],
+  availableLabels: [],
+  selectedLabelIds: new Set(),
   localFiles: [],
   spConnected: false,
   spCurrentDriveId: "",
@@ -174,9 +176,41 @@ function populateBimcollabConnected(data) {
     selCompany.appendChild(opt);
   }
 
+  state.availableLabels = data.labels || [];
+  state.selectedLabelIds.clear();
+  renderLabelChips();
+
   $("existingCountBadge").textContent = "Select a project";
   updateUploadButtons();
 }
+
+function renderLabelChips() {
+  const wrap = $("labelsChipsWrap");
+  if (!state.availableLabels.length) {
+    wrap.classList.add("hidden");
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.classList.remove("hidden");
+  wrap.innerHTML = state.availableLabels
+    .map((l) => {
+      const sel = state.selectedLabelIds.has(l.labelId) ? "selected" : "";
+      return `<button type="button" class="chip ${sel}" data-label-id="${escapeHtml(l.labelId)}">${escapeHtml(l.name)}</button>`;
+    })
+    .join("");
+}
+
+$("labelsChipsWrap").addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-label-id]");
+  if (!chip) return;
+  const id = chip.dataset.labelId;
+  if (state.selectedLabelIds.has(id)) {
+    state.selectedLabelIds.delete(id);
+  } else {
+    state.selectedLabelIds.add(id);
+  }
+  renderLabelChips();
+});
 
 $("btnBcConnect").addEventListener("click", async () => {
   setMsg($("bcConnectMsg"), "Connecting to BIMcollab...");
@@ -639,12 +673,25 @@ $("btnSpSelectAllIfc").addEventListener("click", () => {
 // Upload Execution & SSE Progress
 // -----------------------------------------------------------------------------
 function getTargetOptions() {
+  const manualLabels = $("txtLabelIds")
+    .value.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const labelIds = Array.from(new Set([...state.selectedLabelIds, ...manualLabels]));
+  const workPackageCodes = $("txtWorkPackages")
+    .value.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   return {
     projectId: $("selProject").value,
     projectPhaseId: $("selPhase").value || undefined,
     manufacturerId: $("selCompany").value || undefined,
     disciplineId: $("selDiscipline").value || undefined,
+    documentType: $("selDocumentType").value || "Model",
     description: $("txtDescription").value.trim() || undefined,
+    labelIds: labelIds.length > 0 ? labelIds : undefined,
+    workPackageCodes: workPackageCodes.length > 0 ? workPackageCodes : undefined,
     smartUpsert: $("chkSmartUpsert").checked,
     dryRun: $("chkDryRun").checked
   };
@@ -728,7 +775,10 @@ $("btnUploadLocal").addEventListener("click", async () => {
   if (target.projectPhaseId) form.append("projectPhaseId", target.projectPhaseId);
   if (target.manufacturerId) form.append("manufacturerId", target.manufacturerId);
   if (target.disciplineId) form.append("disciplineId", target.disciplineId);
+  if (target.documentType) form.append("documentType", target.documentType);
   if (target.description) form.append("description", target.description);
+  if (target.labelIds) form.append("labelIds", JSON.stringify(target.labelIds));
+  if (target.workPackageCodes) form.append("workPackageCodes", JSON.stringify(target.workPackageCodes));
   form.append("smartUpsert", String(target.smartUpsert));
   form.append("dryRun", String(target.dryRun));
 

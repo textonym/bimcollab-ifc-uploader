@@ -39,13 +39,22 @@ export interface BimcollabDiscipline {
     code?: string;
 }
 
+export interface BimcollabLabel {
+    labelId: string;
+    name: string;
+    color?: string;
+}
+
 export interface BimcollabDocumentSummary {
     documentId: string;
     documentNumber: string;
     fileName: string;
+    documentType?: string;
     latestVersionNumber?: string;
     manufacturerId?: string;
     discipline?: string;
+    labels?: string[];
+    workPackageCodes?: string[];
     modifiedDate?: string;
     archived?: boolean;
 }
@@ -62,9 +71,13 @@ export interface CommitDocumentPayload {
     versionNumber: string;
     documentDate: string; // YYYY-MM-DD
     versionDate: string; // YYYY-MM-DD
+    documentType?: string; // e.g. "Model"
     manufacturerId?: string;
     disciplineId?: string;
-    description?: string;
+    description1?: string;
+    labelIds?: string[];
+    workPackageCodes?: string[];
+    publishState?: string;
     status?: string;
     [key: string]: unknown;
 }
@@ -74,9 +87,13 @@ export interface UploadTargetOptions {
     projectPhaseId?: string;
     manufacturerId?: string;
     disciplineId?: string;
+    documentType?: string; // defaults to "Model" for IFC uploads
     documentDate?: string;
     versionDate?: string;
     description?: string;
+    labelIds?: string[];
+    workPackageCodes?: string[];
+    publishState?: string;
     /** Optional explicit documentNumber override (only recommended for single-file upload) */
     documentNumber?: string;
     /** Optional explicit versionNumber override; if omitted, smart upsert computes next version */

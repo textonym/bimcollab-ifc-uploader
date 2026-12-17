@@ -221,7 +221,13 @@ describe("End-to-End 3-Step Upload & Smart Upsert", () => {
                     { source: "local", filePath: existingMatchFile, fileName: "ARC-Model.ifc" },
                     { source: "local", filePath: newFile, fileName: "MEP-Model.ifc" }
                 ],
-                target: { projectId, smartUpsert: true }
+                target: {
+                    projectId,
+                    smartUpsert: true,
+                    description: "Coordination export",
+                    labelIds: ["lbl-1", "lbl-2"],
+                    workPackageCodes: ["WP-ARC"]
+                }
             });
 
             assert.equal(results.length, 2);
@@ -243,6 +249,10 @@ describe("End-to-End 3-Step Upload & Smart Upsert", () => {
             assert.equal(committedPayloads[0].documentNumber, "ARC-Model");
             assert.equal(committedPayloads[0].versionNumber, "3");
             assert.equal(committedPayloads[0].manufacturerId, "comp-77");
+            assert.equal(committedPayloads[0].documentType, "Model");
+            assert.equal(committedPayloads[0].description1, "Coordination export");
+            assert.deepEqual(committedPayloads[0].labelIds, ["lbl-1", "lbl-2"]);
+            assert.deepEqual(committedPayloads[0].workPackageCodes, ["WP-ARC"]);
             assert.equal(committedPayloads[1].documentNumber, "MEP-Model");
             assert.equal(committedPayloads[1].versionNumber, "1");
         } finally {

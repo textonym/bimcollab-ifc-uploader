@@ -4,6 +4,7 @@ import type {
     BimcollabCompany,
     BimcollabDiscipline,
     BimcollabDocumentSummary,
+    BimcollabLabel,
     BimcollabProject,
     BimcollabProjectPhase,
     CommitDocumentPayload,
@@ -15,11 +16,14 @@ interface RawDocItem {
     documentId?: string;
     id?: string;
     documentNumber?: string;
+    documentType?: string;
     versionNumber?: string | number;
     version?: string | number;
     discipline?: { name?: string } | string;
     manufacturerId?: string;
     manufacturer?: { companyId?: string; id?: string };
+    labels?: Array<string | { labelId?: string; id?: string; name?: string }>;
+    workPackageCodes?: string[];
     modifiedDate?: string;
     archived?: boolean;
     latestVersion?: {
@@ -202,6 +206,24 @@ export class BimcollabClient {
         }
     }
 
+    async listLabels(): Promise<BimcollabLabel[]> {
+        try {
+            const raw = await this.apiJson<
+                Array<{ labelId?: string; id?: string; name?: string; color?: string }>
+            >("/labels?limit=200");
+            return (Array.isArray(raw) ? raw : [])
+                .map((l) => ({
+                    labelId: l.labelId || l.id || "",
+                    name: l.name || l.labelId || l.id || "",
+                    color: l.color
+                }))
+                .filter((l) => Boolean(l.labelId))
+                .sort((a, b) => a.name.localeCompare(b.name));
+        } catch {
+            return [];
+        }
+    }
+
     async listDisciplines(projectId?: string): Promise<BimcollabDiscipline[]> {
         const paths = projectId
             ? [
@@ -263,16 +285,27 @@ export class BimcollabClient {
                         ? String(rawVer).trim()
                         : undefined;
 
+                const parsedLabels = Array.isArray(item.labels)
+                    ? item.labels
+                          .map((l) => (typeof l === "string" ? l : l.name || l.labelId || l.id || ""))
+                          .filter(Boolean)
+                    : [];
+
                 allDocs.push({
                     documentId,
                     documentNumber: item.documentNumber || deriveDocumentNumber(fileName),
                     fileName,
+                    documentType: item.documentType,
                     latestVersionNumber,
                     manufacturerId:
                         item.manufacturerId ||
                         item.manufacturer?.companyId ||
                         item.manufacturer?.id,
                     discipline: disc,
+                    labels: parsedLabels,
+                    workPackageCodes: Array.isArray(item.workPackageCodes)
+                        ? item.workPackageCodes
+                        : [],
                     modifiedDate: item.modifiedDate,
                     archived: item.archived
                 });

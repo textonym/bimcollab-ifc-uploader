@@ -178,9 +178,10 @@ export function createApp(port: number) {
             const client = new BimcollabClient(auth);
 
             // Verify credentials immediately
-            const [projects, companies] = await Promise.all([
+            const [projects, companies, labels] = await Promise.all([
                 client.listProjects(),
-                client.listCompanies()
+                client.listCompanies(),
+                client.listLabels()
             ]);
 
             bimcollabAuth = auth;
@@ -191,7 +192,8 @@ export function createApp(port: number) {
                 spaceGuid: auth.getSpaceGuid(),
                 apiOrigin: auth.getApiOrigin(),
                 projects,
-                companies
+                companies,
+                labels
             });
         } catch (err) {
             res.status(400).json({
@@ -289,14 +291,16 @@ export function createApp(port: number) {
             return;
         }
         try {
-            const [projects, companies] = await Promise.all([
+            const [projects, companies, labels] = await Promise.all([
                 bimcollabClient.listProjects(),
-                bimcollabClient.listCompanies()
+                bimcollabClient.listCompanies(),
+                bimcollabClient.listLabels()
             ]);
             res.json({
                 spaceGuid: bimcollabAuth.getSpaceGuid(),
                 projects,
-                companies
+                companies,
+                labels
             });
         } catch (err) {
             res.status(500).json({
@@ -555,14 +559,41 @@ export function createApp(port: number) {
             return;
         }
 
+        const parseList = (raw: unknown): string[] | undefined => {
+            if (Array.isArray(raw)) {
+                const items = raw.map((x) => String(x).trim()).filter(Boolean);
+                return items.length > 0 ? items : undefined;
+            }
+            if (typeof raw === "string" && raw.trim()) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        const items = parsed.map((x) => String(x).trim()).filter(Boolean);
+                        return items.length > 0 ? items : undefined;
+                    }
+                } catch {
+                    const items = raw
+                        .split(",")
+                        .map((x) => x.trim())
+                        .filter(Boolean);
+                    return items.length > 0 ? items : undefined;
+                }
+            }
+            return undefined;
+        };
+
         const target: UploadTargetOptions = {
             projectId,
             projectPhaseId: req.body.projectPhaseId || undefined,
             manufacturerId: req.body.manufacturerId || undefined,
             disciplineId: req.body.disciplineId || undefined,
+            documentType: req.body.documentType || "Model",
             documentDate: req.body.documentDate || undefined,
             versionDate: req.body.versionDate || undefined,
             description: req.body.description || undefined,
+            labelIds: parseList(req.body.labelIds),
+            workPackageCodes: parseList(req.body.workPackageCodes),
+            publishState: req.body.publishState || undefined,
             documentNumber: req.body.documentNumber || undefined,
             versionNumber: req.body.versionNumber || undefined,
             smartUpsert: req.body.smartUpsert !== "false",
